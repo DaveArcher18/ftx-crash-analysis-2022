@@ -1,24 +1,19 @@
 \documentclass[11pt,a4paper]{article}
 
-% Packages
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{hyperref}
 \usepackage[margin=1in]{geometry}
-\usepackage{natbib}
 \usepackage{caption}
-\usepackage{subcaption}
 \usepackage{float}
 
-% Title
 \title{Topological Data Analysis of Cryptocurrency Markets:\\
-Early Warning Signals in the 2022 Crypto Crash Events}
+Early Warning Signals in the 2022 Crash Events}
 
-\author{FTX Crash Analysis Project}
-
+\author{}
 \date{\today}
 
 \begin{document}
@@ -26,414 +21,161 @@ Early Warning Signals in the 2022 Crypto Crash Events}
 \maketitle
 
 %------------------------------------------------------------------------------
-% ABSTRACT
-%------------------------------------------------------------------------------
 \begin{abstract}
-We apply the topological data analysis (TDA) methodology of Gidea and Katz (2017) to cryptocurrency markets during the 2021--2023 period, focusing on two major crash events: the Terra/Luna collapse (May 2022) and the FTX bankruptcy (November 2022). Using persistence homology and persistence landscapes computed from sliding windows of daily log-returns of Bitcoin, Ethereum, Binance Coin, and Solana, we analyze the temporal evolution of $L^1$ and $L^2$ landscape norms, their rolling variance, and low-frequency spectral power. Mann-Kendall trend tests reveal statistically significant \emph{increasing} trends in volatility measures preceding the Terra/Luna crash ($\tau = +0.76$, $p < 0.0001$), consistent with the early warning signal patterns identified in traditional equity markets by Gidea and Katz. However, the FTX collapse exhibits the \emph{opposite} pattern: significant \emph{decreasing} trends in all volatility measures ($\tau = -0.48$, $p < 0.0001$). We argue this distinction reflects the fundamentally different nature of these crises---Terra/Luna representing a systemic, endogenous market failure with detectable buildup, while FTX constitutes an exogenous fraud-driven shock with no market-visible precursors. These findings provide empirical support for the applicability of TDA-based early warning signals to cryptocurrency markets, while highlighting important limitations in detecting fraud-induced collapses.
+We apply the topological data analysis methodology of Gidea and Katz (2018) to cryptocurrency markets during 2021--2023, examining two major crash events: the Terra/Luna collapse (May 2022) and the FTX bankruptcy (November 2022). Using persistence homology computed from sliding windows of daily log-returns, we track the rolling variance of persistence landscape norms as a measure of market instability. Mann-Kendall trend tests reveal a significant \emph{increasing} trend in this volatility measure preceding the Terra/Luna crash ($\tau = +0.76$, $p < 0.0001$), consistent with early warning signal patterns identified in traditional equity markets. However, the FTX collapse exhibits the opposite pattern: a significant \emph{decreasing} trend ($\tau = -0.48$, $p < 0.0001$). We interpret this distinction as reflecting the different nature of these crises---Terra/Luna representing a systemic failure with detectable buildup, while FTX constitutes an exogenous fraud-driven shock without market-visible precursors. These findings provide empirical support for the applicability of TDA-based early warning signals to cryptocurrency markets, while highlighting limitations in detecting fraud-induced collapses.
 \end{abstract}
 
+%------------------------------------------------------------------------------
 \section{Introduction}
 
-\subsection{Background and Motivation}
+Topological data analysis (TDA) has emerged as a methodology for detecting structural changes in complex time series data. Gidea and Katz (2018) demonstrated that persistence homology could identify early warning signals preceding the 2000 dot-com crash and the 2008 financial crisis in U.S.\ equity markets. Their key finding was that the \emph{volatility} of persistence landscape norms---measured through rolling variance and low-frequency spectral power---exhibits statistically significant upward trends in the 250 trading days before major market crashes.
 
-The prediction of financial market crashes remains one of the most challenging problems in quantitative finance. Traditional econometric approaches often struggle to capture the complex, nonlinear dynamics that characterize markets approaching critical transitions. In recent years, topological data analysis (TDA) has emerged as a promising methodology for detecting structural changes in financial time series that may presage market instability \citep{gidea2017topological}.
+Cryptocurrency markets offer a compelling test case for this methodology. The year 2022 witnessed two major crash events of fundamentally different character:
 
-Gidea and Katz (2017) demonstrated that persistence homology---a key tool from TDA---could detect early warning signals preceding the 2000 dot-com crash and the 2008 financial crisis. Their methodology identifies transient topological features (specifically, one-dimensional ``loops'') in the point cloud structure of multidimensional financial time series. By tracking the $L^p$ norms of persistence landscapes and their spectral properties over time, they found that the \emph{volatility of these topological measures} exhibits statistically significant upward trends in the 250 trading days preceding major market crashes.
-
-Cryptocurrency markets provide a compelling test case for this methodology. The 2022 calendar year witnessed two major crash events of fundamentally different character:
-
-\begin{enumerate}
-    \item \textbf{The Terra/Luna collapse (May 2022):} An algorithmic stablecoin mechanism failure that erased approximately \$60 billion in market value, representing a systemic crisis with interconnected DeFi exposure.
+\begin{itemize}
+    \item \textbf{Terra/Luna (May 2022):} An algorithmic stablecoin mechanism failure that erased approximately \$60 billion in value, representing a systemic crisis with interconnected exposure across DeFi protocols.
     
-    \item \textbf{The FTX bankruptcy (November 2022):} A sudden revelation of fraud at the world's second-largest cryptocurrency exchange, triggered by journalistic investigation rather than market dynamics.
-\end{enumerate}
+    \item \textbf{FTX (November 2022):} A sudden fraud revelation at a major exchange, triggered by investigative journalism rather than market dynamics.
+\end{itemize}
 
-This study applies the Gidea and Katz methodology to these events, examining whether TDA-based early warning signals manifest differently for endogenous systemic crises versus exogenous shock events.
+This study applies the Gidea--Katz methodology to examine whether TDA-based early warning signals manifest differently for endogenous systemic crises versus exogenous shock events.
 
-\subsection{Research Questions}
-
-We address three primary research questions:
-\begin{enumerate}
-    \item Does the TDA methodology of Gidea and Katz (2017) generalize from traditional equity markets to cryptocurrency markets?
-    \item Can we detect early warning signals preceding the Terra/Luna collapse using persistence landscape volatility measures?
-    \item Does the FTX collapse---a fraud-driven exogenous shock---exhibit similar or different patterns in topological indicators?
-\end{enumerate}
-
-%------------------------------------------------------------------------------
-% METHODOLOGY
 %------------------------------------------------------------------------------
 \section{Methodology}
 
-\subsection{Topological Data Analysis Framework}
+\subsection{Data}
 
-Our methodology follows the pipeline established by \citet{gidea2017topological}, adapted for cryptocurrency time series. The key insight underlying this approach is that financial time series, when viewed as trajectories through a multidimensional return space, exhibit topological features that change systematically as markets approach critical transitions.
+We analyze daily log-returns for four cryptocurrencies from January 2021 to January 2023: Bitcoin (BTC), Ethereum (ETH), Binance Coin (BNB), and Solana (SOL). This yields 730 daily observations forming a four-dimensional return time series. Data were obtained from Yahoo Finance.
 
-\subsubsection{Point Cloud Construction}
+\subsection{Persistence Homology}
 
-Let $\mathbf{r}_t = (r_{1,t}, r_{2,t}, \ldots, r_{d,t})$ denote the vector of daily log-returns for $d$ assets at time $t$. For a sliding window of size $w$, we construct a point cloud:
+For a sliding window of $w = 50$ days, we construct a point cloud $\mathcal{P}_t \subset \mathbb{R}^4$ from consecutive return vectors. We compute the Vietoris-Rips filtration and extract one-dimensional persistence features (loops) from the $H_1$ homology. Each loop has a birth scale $b_i$ and death scale $d_i$; the \emph{total persistence} is defined as:
 \begin{equation}
-    \mathcal{P}_t = \{\mathbf{r}_{t-w+1}, \mathbf{r}_{t-w+2}, \ldots, \mathbf{r}_t\} \subset \mathbb{R}^d
+    \Pi_{\text{total}} = \sum_{i} (d_i - b_i)
 \end{equation}
 
-In this study, $d = 4$ (BTC, ETH, BNB, SOL) and $w = 50$ trading days, following the parameterization of the original paper.
+Following Bubenik (2015), we transform persistence diagrams into persistence landscapes and compute $L^1$ and $L^2$ norms. Computations used the TDA package in R with the GUDHI library.
 
-\subsubsection{Persistence Homology}
+\subsection{Volatility Measures}
 
-For each point cloud $\mathcal{P}_t$, we compute the Vietoris-Rips complex filtration. As the scale parameter $\epsilon$ increases from 0, simplices are added to the complex when points become $\epsilon$-close. This creates a nested sequence of simplicial complexes, and we track the ``birth'' and ``death'' times of topological features---specifically, one-dimensional holes (loops) corresponding to $H_1$ homology.
-
-Each loop that appears at scale $\epsilon_b$ (birth) and disappears at scale $\epsilon_d$ (death) contributes a point $(\epsilon_b, \epsilon_d)$ to the persistence diagram. The \emph{persistence} of a feature is defined as $\pi = \epsilon_d - \epsilon_b$, with longer-lived features considered more significant.
-
-\subsubsection{Persistence Landscapes}
-
-Following \citet{bubenik2015statistical}, we transform persistence diagrams into persistence landscapes---functional representations that admit statistical analysis. For a persistence diagram with $H_1$ features having birth-death pairs $\{(b_i, d_i)\}_{i=1}^n$, the $k$-th landscape function is:
+We compute the rolling variance of total persistence over a 50-day window:
 \begin{equation}
-    \lambda_k(t) = k\text{-max}\left\{ \min(t - b_i, d_i - t)_+ \right\}_{i=1}^n
-\end{equation}
-where $(x)_+ = \max(0, x)$ and $k$-max denotes the $k$-th largest value.
-
-\subsubsection{$L^p$ Norms}
-
-We compute the $L^1$ and $L^2$ norms of the persistence landscape:
-\begin{align}
-    \|L\|_1 &= \sum_{k=1}^K \int_0^T |\lambda_k(t)|\, dt \\
-    \|L\|_2 &= \left( \sum_{k=1}^K \int_0^T \lambda_k(t)^2\, dt \right)^{1/2}
-\end{align}
-where $K = 5$ landscape functions are retained. Additionally, we compute the \emph{total persistence}:
-\begin{equation}
-    \Pi_{\text{total}} = \sum_{i=1}^n (d_i - b_i)
-\end{equation}
-which represents the sum of all $H_1$ feature lifetimes.
-
-\subsection{Early Warning Signal Detection}
-
-\subsubsection{Rolling Variance (Volatility of Volatility)}
-
-Following Gidea and Katz (2017), we compute the rolling variance of the total persistence time series using a window of 50 days:
-\begin{equation}
-    \sigma^2_t = \text{Var}\left( \Pi_{\text{total},t-49}, \ldots, \Pi_{\text{total},t} \right)
+    \sigma^2_t = \mathrm{Var}(\Pi_{t-49}, \ldots, \Pi_t)
 \end{equation}
 
-This ``volatility of volatility'' measure captures fluctuations in topological complexity, which the authors hypothesize increases prior to market crashes.
+This ``volatility of volatility'' captures fluctuations in topological complexity, hypothesized to increase before market crashes due to critical slowing down phenomena.
 
-\subsubsection{Low-Frequency Spectral Power}
+\subsection{Mann-Kendall Trend Test}
 
-For each rolling window, we compute the periodogram-based spectral density estimate and extract the average power at low frequencies (bottom 10\% of the frequency spectrum). Increasing low-frequency power indicates slower, more persistent oscillations in the topological signal---a phenomenon associated with critical slowing down in complex systems \citep{scheffer2009early}.
+To assess monotonic trends in pre-crash periods, we use the Mann-Kendall test, a non-parametric test robust to non-normality. Kendall's $\tau$ ranges from $-1$ (decreasing) to $+1$ (increasing), with $\tau = 0$ indicating no trend.
 
-\subsubsection{Mann-Kendall Trend Test}
-
-To assess whether pre-crash periods exhibit monotonic trends in our indicators, we employ the Mann-Kendall test \citep{kendall1975rank}. This non-parametric test is robust to non-normality and measures the strength and direction of monotonic trends via Kendall's $\tau$ statistic:
-\begin{equation}
-    \tau = \frac{S}{\binom{n}{2}}
-\end{equation}
-where $S = \sum_{i<j} \text{sgn}(x_j - x_i)$. Values of $\tau$ range from $-1$ (perfect decreasing trend) to $+1$ (perfect increasing trend), with $\tau = 0$ indicating no trend.
-
-%------------------------------------------------------------------------------
-% DATA
-%------------------------------------------------------------------------------
-\section{Data}
-
-\subsection{Asset Selection}
-
-We construct a four-dimensional ``systemic portfolio'' of cryptocurrencies, selected to capture different aspects of the crypto ecosystem:
-
-\begin{table}[H]
-\centering
-\caption{Cryptocurrency assets used in the analysis}
-\label{tab:assets}
-\begin{tabular}{llll}
-\toprule
-\textbf{Symbol} & \textbf{Asset} & \textbf{Role} & \textbf{Rationale} \\
-\midrule
-BTC-USD & Bitcoin & Market beta & Benchmark asset; high correlation with market \\
-ETH-USD & Ethereum & DeFi infrastructure & Largest smart contract platform \\
-BNB-USD & Binance Coin & Exchange token & Rival exchange; relevant to FTX dynamics \\
-SOL-USD & Solana & Systemic risk vector & Heavy FTX/Alameda exposure \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The inclusion of Solana is particularly relevant: Alameda Research, the trading firm affiliated with FTX, held approximately \$1 billion in SOL tokens, and Solana experienced a 60\%+ decline during the FTX collapse.
-
-\subsection{Sample Period}
-
-Daily closing prices were obtained from Yahoo Finance for the period January 1, 2021 to January 1, 2023, yielding 730 daily log-return observations after differencing. This period encompasses:
-
-\begin{itemize}
-    \item The 2021 bull market and Bitcoin's all-time high (\$69,000 on November 10, 2021)
-    \item The Terra/Luna collapse (May 9--13, 2022)
-    \item The Celsius Network insolvency (June 13, 2022)
-    \item The FTX bankruptcy (November 8--11, 2022)
-\end{itemize}
-
-\subsection{Descriptive Statistics}
-
-\begin{table}[H]
-\centering
-\caption{Summary statistics for daily log-returns}
-\label{tab:returns}
-\begin{tabular}{lcccc}
-\toprule
-& \textbf{BTC} & \textbf{ETH} & \textbf{BNB} & \textbf{SOL} \\
-\midrule
-Mean & $-0.08\%$ & $+0.07\%$ & $+0.26\%$ & $+0.23\%$ \\
-Std. Dev. & $3.81\%$ & $5.13\%$ & $5.86\%$ & $7.53\%$ \\
-Min & $-17.4\%$ & $-31.8\%$ & $-40.5\%$ & $-55.0\%$ \\
-Max & $+17.2\%$ & $+23.1\%$ & $+52.9\%$ & $+30.5\%$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Correlation analysis reveals high co-movement: BTC-ETH ($\rho = 0.82$), ETH-SOL ($\rho = 0.64$), indicating substantial shared systematic risk.
-
-%------------------------------------------------------------------------------
-% RESULTS
 %------------------------------------------------------------------------------
 \section{Results}
 
-\subsection{Persistence Landscape Norms}
+\subsection{Overview}
 
-Figure \ref{fig:norms} displays the time series of persistence metrics computed from sliding 50-day windows. Several patterns emerge:
-
-\begin{enumerate}
-    \item \textbf{Peak topological complexity in 2021:} The total persistence and $L^1$/$L^2$ norms reach their maximum during the high-volatility bull market of early-to-mid 2021.
-    
-    \item \textbf{Elevated activity around Terra/Luna:} A visible spike occurs in May 2022, coinciding with the Terra/Luna collapse.
-    
-    \item \textbf{Subdued levels before FTX:} The months preceding the FTX bankruptcy (August--October 2022) exhibit relatively low and stable persistence values.
-\end{enumerate}
+Figure~\ref{fig:variance} displays the rolling variance of total persistence over the analysis period. Two features are immediately apparent: (1) elevated volatility during the 2021 bull market, and (2) sharply reduced volatility in the post-Terra/Luna period leading up to the FTX crash.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{figures/lp_norms_timeseries.png}
-    \caption{Persistence landscape metrics over the analysis period. Top: Total persistence (sum of $H_1$ lifetimes). Middle: $L^1$ and $L^2$ landscape norms. Bottom: Number of $H_1$ features (loops). Orange dashed line: Terra/Luna crash (May 9, 2022). Red dashed line: FTX bankruptcy (November 11, 2022).}
-    \label{fig:norms}
+    \includegraphics[width=\textwidth]{figures/rolling_variance_timeseries.png}
+    \caption{Rolling variance of total persistence (50-day window). Dashed lines mark the Terra/Luna crash (May 2022) and FTX bankruptcy (November 2022).}
+    \label{fig:variance}
 \end{figure}
 
-\subsection{Spectral Analysis}
+\subsection{Mann-Kendall Analysis}
 
-Figure \ref{fig:spectral} presents the rolling variance and low-frequency spectral power of the total persistence time series. The most striking feature is the dramatic difference between the two major crash events:
+Table~\ref{tab:mk} presents Mann-Kendall test results for the pre-crash periods.
 
-\begin{itemize}
-    \item \textbf{Pre-Terra/Luna:} Both variance and spectral power exhibit pronounced increases in the months leading up to May 2022.
-    
-    \item \textbf{Pre-FTX:} The period from June to November 2022 shows \emph{declining} volatility measures, with the market entering a low-variance ``crypto winter'' regime.
-\end{itemize}
+\begin{table}[H]
+\centering
+\caption{Mann-Kendall trend tests for rolling variance of persistence}
+\label{tab:mk}
+\begin{tabular}{lcccl}
+\toprule
+\textbf{Event} & \textbf{Period} & \textbf{Kendall $\tau$} & \textbf{$p$-value} & \textbf{Interpretation} \\
+\midrule
+Terra/Luna & 100 days prior & $+0.757$ & $< 0.0001$ & Strong increasing trend \\
+FTX & 250 days prior & $-0.485$ & $< 0.0001$ & Strong decreasing trend \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:comparison} provides a direct visual comparison of the pre-crash trends. The Terra/Luna panel shows the characteristic early warning signal: a strong positive trend in volatility as the market approaches the crash. The FTX panel shows the opposite---a declining trend.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{figures/spectral_analysis.png}
-    \caption{Spectral analysis of persistence landscape volatility. Top: Total persistence with 50-day rolling mean. Middle: Rolling variance (volatility of volatility). Bottom: Low-frequency spectral power (bottom 10\% of frequencies).}
-    \label{fig:spectral}
+    \includegraphics[width=\textwidth]{figures/precrash_comparison.png}
+    \caption{Pre-crash trends in rolling variance. (A) Terra/Luna: significant increasing trend. (B) FTX: significant decreasing trend. Shaded regions show 95\% confidence intervals for linear fits.}
+    \label{fig:comparison}
 \end{figure}
 
-\subsection{Mann-Kendall Trend Analysis}
+\subsection{Additional Indicators}
 
-\subsubsection{Pre-Terra/Luna Period (100 Days Before May 9, 2022)}
-
-Table \ref{tab:mk_terra} presents Mann-Kendall test results for the 100 days preceding the Terra/Luna collapse. We observe strong, statistically significant \emph{increasing} trends in volatility measures:
+Table~\ref{tab:mk_full} reports Mann-Kendall results for additional persistence metrics.
 
 \begin{table}[H]
 \centering
-\caption{Mann-Kendall trend tests: Pre-Terra/Luna period}
-\label{tab:mk_terra}
-\begin{tabular}{lccc}
+\caption{Mann-Kendall tests for all persistence indicators}
+\label{tab:mk_full}
+\begin{tabular}{lcccc}
 \toprule
-\textbf{Indicator} & \textbf{Kendall $\tau$} & \textbf{$p$-value} & \textbf{Trend} \\
+& \multicolumn{2}{c}{\textbf{Pre-Terra/Luna}} & \multicolumn{2}{c}{\textbf{Pre-FTX}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+\textbf{Indicator} & $\tau$ & $p$ & $\tau$ & $p$ \\
 \midrule
-Rolling Variance & $+0.757$ & $< 0.0001$ & Increasing *** \\
-Spectral Power & $+0.740$ & $< 0.0001$ & Increasing *** \\
-Total Persistence & $+0.073$ & $0.288$ & No significant trend \\
-$L^1$ Norm & $+0.054$ & $0.430$ & No significant trend \\
-$L^2$ Norm & $+0.058$ & $0.393$ & No significant trend \\
-Number of Loops & $+0.270$ & $0.0002$ & Increasing *** \\
-\bottomrule
-\end{tabular}
-\begin{flushleft}
-\footnotesize{*** denotes significance at $p < 0.001$}
-\end{flushleft}
-\end{table}
-
-These results are consistent with the findings of Gidea and Katz (2017) for traditional equity markets. The raw persistence norms do not exhibit significant trends, but their \emph{volatility}---captured by rolling variance and spectral power---shows strongly increasing patterns. This aligns with the hypothesis that early warning signals manifest in the second-order dynamics of topological complexity rather than its level.
-
-\subsubsection{Pre-FTX Period (250 Days Before November 11, 2022)}
-
-Table \ref{tab:mk_ftx} presents the corresponding analysis for the FTX collapse:
-
-\begin{table}[H]
-\centering
-\caption{Mann-Kendall trend tests: Pre-FTX period}
-\label{tab:mk_ftx}
-\begin{tabular}{lccc}
-\toprule
-\textbf{Indicator} & \textbf{Kendall $\tau$} & \textbf{$p$-value} & \textbf{Trend} \\
-\midrule
-Rolling Variance & $-0.485$ & $< 0.0001$ & Decreasing *** \\
-Spectral Power & $-0.460$ & $< 0.0001$ & Decreasing *** \\
-Total Persistence & $-0.107$ & $0.012$ & Decreasing ** \\
-$L^1$ Norm & $-0.234$ & $< 0.0001$ & Decreasing *** \\
-$L^2$ Norm & $-0.252$ & $< 0.0001$ & Decreasing *** \\
-Number of Loops & $+0.160$ & $0.0003$ & Increasing *** \\
-\bottomrule
-\end{tabular}
-\begin{flushleft}
-\footnotesize{** denotes significance at $p < 0.05$; *** denotes significance at $p < 0.001$}
-\end{flushleft}
-\end{table}
-
-Strikingly, all volatility measures exhibit \emph{significant decreasing trends}---the opposite of the expected early warning signal pattern. The only exception is the number of $H_1$ loops, which shows a weak increasing trend.
-
-\subsection{Comparative Volatility Analysis}
-
-To understand the divergent patterns, we examine absolute volatility levels across the analysis period:
-
-\begin{table}[H]
-\centering
-\caption{Average rolling variance by period}
-\label{tab:vol_comparison}
-\begin{tabular}{lc}
-\toprule
-\textbf{Period} & \textbf{Mean Rolling Variance} \\
-\midrule
-Pre-Terra/Luna (Jan 2021 -- May 2022) & $3.44 \times 10^{-4}$ \\
-Post-Terra/Luna to FTX (May -- Nov 2022) & $6.97 \times 10^{-5}$ \\
+Rolling variance & $+0.757$ & $< 0.0001$ & $-0.485$ & $< 0.0001$ \\
+Spectral power (low freq.) & $+0.740$ & $< 0.0001$ & $-0.460$ & $< 0.0001$ \\
+$L^1$ norm & $+0.054$ & $0.43$ & $-0.234$ & $< 0.0001$ \\
+$L^2$ norm & $+0.058$ & $0.39$ & $-0.252$ & $< 0.0001$ \\
+Number of $H_1$ loops & $+0.270$ & $0.0002$ & $+0.160$ & $0.0003$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The post-Terra period exhibits approximately 5$\times$ lower volatility than the preceding period, reflecting the market's transition to a subdued ``crypto winter'' regime following the May 2022 crash.
+Notably, the raw $L^1$ and $L^2$ norms do not show significant trends before Terra/Luna, but their \emph{volatility} (rolling variance and spectral power) does. This aligns with Gidea and Katz's observation that early warning signals manifest in second-order dynamics rather than levels.
 
-%------------------------------------------------------------------------------
-% DISCUSSION
 %------------------------------------------------------------------------------
 \section{Discussion}
 
 \subsection{Terra/Luna: A Detectable Systemic Crisis}
 
-The Terra/Luna collapse exhibits the characteristic early warning signal pattern identified by Gidea and Katz (2017): statistically significant increasing trends in the volatility of topological complexity measures preceding the crash. The Kendall $\tau$ values ($+0.76$ for rolling variance, $+0.74$ for spectral power) are remarkably strong, exceeding those reported for the 2000 and 2008 crashes in the original study.
+The Terra/Luna collapse exhibits the early warning signal pattern described by Gidea and Katz (2018): statistically significant increasing trends in the volatility of topological measures preceding the crash. The Kendall $\tau$ values ($+0.76$ for rolling variance) are remarkably strong.
 
-This result provides empirical support for the hypothesis that TDA-based methods can detect growing systemic risk in cryptocurrency markets. The Terra/Luna collapse was fundamentally an \emph{endogenous} crisis---the algorithmic stablecoin mechanism created inherent fragility that manifested in increasing market instability. The rising volatility of topological features reflects growing stress and correlation in the return structure, consistent with the critical slowing down phenomenon observed in complex systems approaching phase transitions.
+This result provides empirical support for the hypothesis that TDA-based methods can detect growing instability in cryptocurrency markets. The Terra/Luna mechanism---an algorithmic stablecoin backed by arbitrage with a volatile sister token---created inherent fragility that manifested in increasing topological complexity before the collapse.
 
-\subsection{FTX: An Exogenous Shock Beyond Detection}
+\subsection{FTX: An Exogenous Shock}
 
-In contrast, the FTX collapse shows no early warning signals---indeed, it shows the \emph{opposite} pattern. We propose two explanations:
+The FTX collapse shows no early warning signals. The 250-day pre-crash period exhibits significant \emph{decreasing} trends in all volatility measures. We offer two explanations:
 
-\subsubsection{Post-Terra Normalization}
+\textbf{Post-Terra normalization.} The 250 days before FTX (March--November 2022) are dominated by the aftermath of the Terra/Luna crash. Following May 2022, the market entered a low-volatility consolidation. The average rolling variance fell from $3.4 \times 10^{-4}$ before Terra/Luna to $7.0 \times 10^{-5}$ afterward---a five-fold reduction.
 
-The 250-day pre-FTX window (March--November 2022) is dominated by the \emph{aftermath} of the Terra/Luna crash. Following the May 2022 crisis, the market entered a low-volatility consolidation phase. The significant decreasing trends in our volatility measures primarily reflect this post-crisis normalization rather than any FTX-specific dynamics.
+\textbf{The nature of fraud.} The FTX collapse was fundamentally different: the root cause was misappropriation of approximately \$8 billion in customer funds, concealed until journalistic investigation revealed it. Unlike Terra/Luna, where algorithmic fragility was visible in market data, FTX's fraud was an off-balance-sheet phenomenon with no market-detectable precursors.
 
-\subsubsection{The Nature of Fraud-Driven Crashes}
+\subsection{Implications}
 
-More fundamentally, the FTX collapse represents a qualitatively different type of crisis. The root cause---misappropriation of approximately \$8 billion in customer funds---was entirely concealed from market participants. Unlike Terra/Luna, where the algorithmic mechanism's fragility was visible in market data, FTX's fraud was an off-balance-sheet phenomenon that produced no market-detectable precursors.
-
-This distinction is analogous to the difference between:
-\begin{itemize}
-    \item \textbf{Endogenous crises:} Bubbles, leverage-driven instability, and systemic contagion that manifest in observable market dynamics.
-    
-    \item \textbf{Exogenous shocks:} Fraud revelations, regulatory actions, or unexpected events that arise outside the market system.
-\end{itemize}
-
-TDA-based early warning signals, by design, detect patterns in market data. They cannot detect risks that exist outside observable market behavior.
-
-\subsection{The Increasing Loop Count}
-
-One intriguing finding is that the number of $H_1$ loops increased significantly before FTX ($\tau = +0.16$, $p = 0.0003$), even as all volatility measures declined. This suggests the \emph{topological complexity} of the return structure was growing---more distinct loop features were forming---even as their individual \emph{persistence} (lifetime) was decreasing.
-
-This could indicate subtle structural changes in asset correlations and return dynamics that were masked by the overall low-volatility environment. However, the signal strength is weak relative to the Terra/Luna case, and we caution against over-interpretation.
+These findings suggest that TDA-based early warning signals are most applicable to \emph{endogenous} crises arising from market dynamics---bubbles, leverage, and systemic contagion---rather than \emph{exogenous} shocks such as fraud revelations. This distinction has practical implications: topological methods may provide valuable leading indicators for certain crisis types while remaining blind to others.
 
 \subsection{Limitations}
 
-Several limitations should be acknowledged:
+Our analysis covers a single two-year period with two crash events. The close temporal proximity of Terra/Luna and FTX (six months) makes it difficult to fully isolate FTX-specific dynamics. The four-asset portfolio, while capturing key systemic players, may not fully represent the cryptocurrency ecosystem.
 
-\begin{enumerate}
-    \item \textbf{Sample size:} Our analysis covers a single two-year period with two major crash events. Broader validation across multiple market cycles would strengthen the conclusions.
-    
-    \item \textbf{Asset selection:} The four-asset portfolio, while capturing key systemic players, may not fully represent the cryptocurrency ecosystem.
-    
-    \item \textbf{Parameter sensitivity:} The choice of window size ($w = 50$) and maximum filtration scale follows the original paper but may not be optimal for cryptocurrency markets.
-    
-    \item \textbf{Confounding events:} The close temporal proximity of Terra/Luna and FTX (six months apart) makes it difficult to isolate FTX-specific dynamics from post-Terra recovery effects.
-\end{enumerate}
-
-%------------------------------------------------------------------------------
-% CONCLUSION
 %------------------------------------------------------------------------------
 \section{Conclusion}
 
-This study provides empirical evidence that the topological data analysis methodology of Gidea and Katz (2017) can detect early warning signals of systemic crises in cryptocurrency markets. The Terra/Luna collapse of May 2022---an endogenous, algorithmic failure---exhibited the characteristic pattern of increasing volatility in persistence landscape norms during the preceding months, with Mann-Kendall $\tau$ values exceeding $+0.74$ ($p < 0.0001$).
+This study provides empirical evidence that the topological data analysis methodology of Gidea and Katz (2018) can detect early warning signals of systemic crises in cryptocurrency markets. The Terra/Luna collapse exhibited the characteristic pattern of increasing volatility in persistence measures, with Mann-Kendall $\tau = +0.76$ ($p < 0.0001$). The FTX collapse, a fraud-driven exogenous shock, showed no such warning---indeed, all volatility measures were declining.
 
-However, the methodology did not detect early warning signals preceding the FTX collapse of November 2022---a fraud-driven exogenous shock. All volatility measures showed significant \emph{decreasing} trends in the pre-crash period, reflecting post-Terra normalization rather than building instability.
-
-These findings suggest that TDA-based early warning signals are most applicable to crises arising from endogenous market dynamics---bubbles, leverage, and systemic contagion---rather than exogenous shocks such as fraud revelations. This distinction has practical implications for risk management: topological methods may provide valuable leading indicators for certain crisis types while remaining blind to others.
-
-Future work should examine whether hybrid approaches---combining topological market analysis with off-chain indicators (e.g., on-chain transaction flows, exchange reserve data)---can provide more comprehensive early warning capabilities across both endogenous and exogenous risk categories.
+These results support the view that TDA-based early warning signals are sensitive to endogenous market instability but not to exogenous shocks. The methodology offers a promising complement to traditional risk measures, with the important caveat that not all crises are created equal.
 
 %------------------------------------------------------------------------------
-% REFERENCES
-%------------------------------------------------------------------------------
-\bibliographystyle{apalike}
+\section*{References}
 
-\begin{thebibliography}{99}
-
-\bibitem[Bubenik, 2015]{bubenik2015statistical}
-Bubenik, P. (2015).
-\newblock Statistical topological data analysis using persistence landscapes.
-\newblock \emph{Journal of Machine Learning Research}, 16(1), 77--102.
-
-\bibitem[Gidea and Katz, 2017]{gidea2017topological}
-Gidea, M. and Katz, Y. (2017).
-\newblock Topological data analysis of financial time series: Landscapes of crashes.
-\newblock \emph{Physica A: Statistical Mechanics and its Applications}, 491, 820--834.
-
-\bibitem[Kendall, 1975]{kendall1975rank}
-Kendall, M. G. (1975).
-\newblock \emph{Rank Correlation Methods}.
-\newblock Charles Griffin, London, 4th edition.
-
-\bibitem[Scheffer et al., 2009]{scheffer2009early}
-Scheffer, M., Bascompte, J., Brock, W. A., Brovkin, V., Carpenter, S. R., Dakos, V., Held, H., Van Nes, E. H., Rietkerk, M., and Sugihara, G. (2009).
-\newblock Early-warning signals for critical transitions.
-\newblock \emph{Nature}, 461(7260), 53--59.
-
-\end{thebibliography}
-
-%------------------------------------------------------------------------------
-% APPENDIX
-%------------------------------------------------------------------------------
-\appendix
-\section{Key Dates in the 2022 Crypto Crash Timeline}
-
-\begin{table}[H]
-\centering
-\begin{tabular}{ll}
-\toprule
-\textbf{Date} & \textbf{Event} \\
-\midrule
-November 10, 2021 & Bitcoin all-time high (\$69,000) \\
-May 7, 2022 & UST begins losing dollar peg \\
-May 9, 2022 & Terra/Luna death spiral begins \\
-May 13, 2022 & LUNA effectively worthless \\
-June 13, 2022 & Celsius Network halts withdrawals \\
-July 5, 2022 & Voyager Digital files bankruptcy \\
-November 2, 2022 & CoinDesk publishes Alameda balance sheet exposé \\
-November 6, 2022 & Binance CEO announces FTT token sell-off \\
-November 8, 2022 & FTX halts customer withdrawals \\
-November 11, 2022 & FTX files for Chapter 11 bankruptcy \\
-\bottomrule
-\end{tabular}
-\caption{Timeline of major events during the 2022 cryptocurrency market downturn}
-\end{table}
-
-\section{Computational Details}
-
-All computations were performed in R 4.3+ using the following packages:
-\begin{itemize}
-    \item \texttt{TDA}: Persistence homology computation via GUDHI library
-    \item \texttt{quantmod}: Yahoo Finance data retrieval
-    \item \texttt{Kendall}: Mann-Kendall trend tests
-    \item \texttt{zoo}: Rolling window calculations
-\end{itemize}
-
-The Vietoris-Rips filtration was computed with maximum dimension 1 and maximum scale parameter 0.30. Persistence landscapes were evaluated on a grid of 200 points, retaining the first 5 landscape functions ($k = 1, \ldots, 5$).
+\begin{enumerate}
+    \item Bubenik, P. (2015). Statistical topological data analysis using persistence landscapes. \textit{Journal of Machine Learning Research}, 16, 77--102.
+    
+    \item Gidea, M. and Katz, Y. (2018). Topological data analysis of financial time series: Landscapes of crashes. \textit{Physica A: Statistical Mechanics and its Applications}, 491, 820--834.
+    
+    \item Kendall, M. G. (1975). \textit{Rank Correlation Methods} (4th ed.). Charles Griffin.
+\end{enumerate}
 
 \end{document}
-
